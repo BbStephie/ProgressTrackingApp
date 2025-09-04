@@ -92,7 +92,7 @@ const TeacherViewStudent = () => {
                                                     <StyledTableCell>Course</StyledTableCell>
                                                     <StyledTableCell>Present</StyledTableCell>
                                                     <StyledTableCell>Total Sessions</StyledTableCell>
-                                                    <StyledTableCell>Progress Percentage</StyledTableCell>
+                                                    <StyledTableCell>Attendance Percentage</StyledTableCell>
                                                     <StyledTableCell align="center">Actions</StyledTableCell>
                                                 </StyledTableRow>
                                             </TableHead>
@@ -114,7 +114,7 @@ const TeacherViewStudent = () => {
                                                         <Collapse in={openStates[subId]} timeout="auto" unmountOnExit>
                                                             <Box sx={{ margin: 1 }}>
                                                                 <Typography variant="h6" gutterBottom component="div">
-                                                                    Progress Details
+                                                                    Attendance Details
                                                                 </Typography>
                                                                 <Table size="small" aria-label="purchases">
                                                                     <TableHead>
@@ -166,7 +166,7 @@ const TeacherViewStudent = () => {
                             )
                         }
                     >
-                        Add Progress
+                        Add Attendance
                     </Button>
                     <br /><br /><br />
                     <h3>Course Marks:</h3>

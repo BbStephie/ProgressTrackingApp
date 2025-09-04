@@ -4,6 +4,7 @@ const multer = require('multer');
 const fs = require('fs');
 const cloudinary = require('../cloudinary.js');
 
+
 // ==================== CONTROLLERS ====================
 const { 
   submitAssessment, 
@@ -35,7 +36,9 @@ const {
 
 const { 
   subjectCreate, classSubjects, deleteSubjectsByClass, getSubjectDetail, deleteSubject,
-  freeSubjectList, allSubjects, findAllSubjects, deleteSubjects 
+  freeSubjectList, allSubjects, findAllSubjects, deleteSubjects,
+  addSchemeOfWork, updateSchemeOfWork, markSchemeItemComplete, 
+    deleteSchemeOfWorkItem, getSubjectProgress
 } = require('../controllers/subject-controller.js');
 
 const { 
@@ -68,6 +71,10 @@ const upload = multer({
     cb(new Error('Invalid file type'));
   }
 });
+
+// routes/progressRoute.js
+const { getTraineeProgress } = require('../controllers/progressController');
+
 
 // ==================== ADMIN ====================
 router.post('/AdminReg', adminRegister);
@@ -131,6 +138,22 @@ router.delete('/Subject/:id', deleteSubject);
 router.delete('/Subjects/:id', deleteSubjects);
 router.delete('/SubjectsClass/:id', deleteSubjectsByClass);
 
+// ==================== SCHEME OF WORK ====================
+// Add scheme of work item to a subject
+router.post('/Subject/:subjectId/scheme', addSchemeOfWork);
+
+// Update scheme of work item
+router.put('/Subject/:subjectId/scheme/:itemId', updateSchemeOfWork);
+
+// Mark scheme of work item as complete
+router.put('/Subject/:subjectId/scheme/:itemId/complete', markSchemeItemComplete);
+
+// Delete scheme of work item
+router.delete('/Subject/:subjectId/scheme/:itemId', deleteSchemeOfWorkItem);
+
+// Get subject progress with scheme of work
+router.get('/Subject/:subjectId/progress', getSubjectProgress);
+
 // ==================== ASSESSMENTS ====================
 router.post('/Assessment', upload.single('contentFile'), createAssessment);
 router.get('/Assessment/subject/:subjectId', getAssessmentsBySubject);
@@ -152,6 +175,21 @@ router.get('/Submissions/trainee/:traineeId', getSubmissionsByTrainee);
 
 // Grade a submission - Updated to use PUT method and correct path
 router.put('/submissions/:submissionId/grade', gradeSubmission);
+
+
+// ================ GET progress by trainee ID ================
+// Test endpoint to verify the route is working
+router.get('/progress/test', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Progress route is working!',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// The existing progress route (make sure this comes AFTER the test route)
+router.get('/progress/:traineeId', getTraineeProgress);
+
 
 // ==================== CLOUDINARY UPLOAD ====================
 router.post('/upload', upload.single('file'), async (req, res) => {

@@ -177,4 +177,179 @@ const deleteSubjectsByClass = async (req, res) => {
 };
 
 
-module.exports = { subjectCreate, freeSubjectList, classSubjects, getSubjectDetail, deleteSubjectsByClass, deleteSubjects, deleteSubject, allSubjects, findAllSubjects };
+const addSchemeOfWork = async (req, res) => {
+    try {
+        const { subjectId } = req.params;
+        const { week, topic, description, deadline, expectedOutcome } = req.body;
+
+        const subject = await Subject.findById(subjectId);
+        if (!subject) {
+            return res.status(404).json({ message: "Subject not found" });
+        }
+
+        // Check if week already exists
+        const existingWeek = subject.schemeOfWork.find(item => item.week === week);
+        if (existingWeek) {
+            return res.status(400).json({ message: "Week already exists in scheme of work" });
+        }
+
+        subject.schemeOfWork.push({
+            week,
+            topic,
+            description,
+            deadline: new Date(deadline),
+            expectedOutcome
+        });
+
+        // Sort by week number
+        subject.schemeOfWork.sort((a, b) => a.week - b.week);
+
+        await subject.save();
+        res.status(201).json({ message: "Scheme of work item added successfully", subject });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+const updateSchemeOfWork = async (req, res) => {
+    try {
+        const { subjectId, itemId } = req.params;
+        const updates = req.body;
+
+        const subject = await Subject.findById(subjectId);
+        if (!subject) {
+            return res.status(404).json({ message: "Subject not found" });
+        }
+
+        const item = subject.schemeOfWork.id(itemId);
+        if (!item) {
+            return res.status(404).json({ message: "Scheme of work item not found" });
+        }
+
+        Object.keys(updates).forEach(key => {
+            if (key === 'deadline' && updates[key]) {
+                item[key] = new Date(updates[key]);
+            } else {
+                item[key] = updates[key];
+            }
+        });
+
+        await subject.save();
+        res.json({ message: "Scheme of work item updated successfully", subject });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+const markSchemeItemComplete = async (req, res) => {
+    try {
+        const { subjectId, itemId } = req.params;
+        const { teacherId } = req.body;
+
+        const subject = await Subject.findById(subjectId);
+        if (!subject) {
+            return res.status(404).json({ message: "Subject not found" });
+        }
+
+        const item = subject.schemeOfWork.id(itemId);
+        if (!item) {
+            return res.status(404).json({ message: "Scheme of work item not found" });
+        }
+
+        const now = new Date();
+        item.status = now > item.deadline ? 'Late' : 'Completed';
+        item.completedDate = now;
+        item.completedBy = teacherId;
+
+        await subject.save();
+        res.json({ message: "Scheme of work item marked as complete", subject });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+const deleteSchemeOfWorkItem = async (req, res) => {
+    try {
+        const { subjectId, itemId } = req.params;
+
+        const subject = await Subject.findById(subjectId);
+        if (!subject) {
+            return res.status(404).json({ message: "Subject not found" });
+        }
+
+        subject.schemeOfWork.id(itemId).remove();
+        await subject.save();
+
+        res.json({ message: "Scheme of work item deleted successfully", subject });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+const getSubjectProgress = async (req, res) => {
+    try {
+        const { subjectId } = req.params;
+
+        const subject = await Subject.findById(subjectId)
+            .populate("sclassName", "sclassName")
+            .populate("teacher", "name")
+            .populate("schemeOfWork.completedBy", "name");
+
+        if (!subject) {
+            return res.status(404).json({ message: "Subject not found" });
+        }
+
+        // Calculate progress statistics
+        const totalItems = subject.schemeOfWork.length;
+        const completedItems = subject.schemeOfWork.filter(item => item.status === 'Completed').length;
+        const lateItems = subject.schemeOfWork.filter(item => item.status === 'Late').length;
+        const pendingItems = subject.schemeOfWork.filter(item => item.status === 'Pending').length;
+
+        // Check for overdue items and update status
+        const now = new Date();
+        let hasUpdates = false;
+        subject.schemeOfWork.forEach(item => {
+            if (item.status === 'Pending' && now > item.deadline) {
+                item.status = 'Late';
+                hasUpdates = true;
+            }
+        });
+
+        if (hasUpdates) {
+            await subject.save();
+        }
+
+        const progress = {
+            subject,
+            statistics: {
+                total: totalItems,
+                completed: completedItems,
+                late: lateItems,
+                pending: pendingItems,
+                completionPercentage: totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0
+            }
+        };
+
+        res.json(progress);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+
+module.exports = {
+    subjectCreate, 
+    freeSubjectList, 
+    classSubjects,
+    getSubjectDetail, 
+    deleteSubjectsByClass, 
+    deleteSubjects, 
+    deleteSubject, 
+    allSubjects, 
+    findAllSubjects,
+    addSchemeOfWork,
+    updateSchemeOfWork, 
+    markSchemeItemComplete,
+    deleteSchemeOfWorkItem,
+    getSubjectProgress
+};

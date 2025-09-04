@@ -78,6 +78,8 @@ const getSubmissionsByTrainee = async (req, res) => {
       })
       .sort({ submittedAt: -1 }); // Most recent first
 
+      console.log("Submission: ", submissions)
+
     if (submissions.length === 0) {
       return res.json({ 
         message: 'No submissions found', 

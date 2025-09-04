@@ -134,7 +134,7 @@ submissionSchema.statics.getTraineeProgressSummary = async function(traineeId) {
         { $unwind: '$assignment' },
         {
             $group: {
-                _id: '$assignment.subName',
+                _id: '$assignment.title', // <- changed from subName
                 totalSubmissions: { $sum: 1 },
                 totalPoints: { $sum: '$pointsEarned' },
                 totalScore: { $sum: { $ifNull: ['$score', 0] } },
@@ -148,7 +148,7 @@ submissionSchema.statics.getTraineeProgressSummary = async function(traineeId) {
         },
         {
             $project: {
-                subjectId: '$_id',
+                assessmentTitle: '$_id', // renamed for clarity
                 totalSubmissions: 1,
                 totalPoints: 1,
                 averageScore: {
@@ -176,5 +176,6 @@ submissionSchema.statics.getTraineeProgressSummary = async function(traineeId) {
 
     return this.aggregate(pipeline);
 };
+
 
 module.exports = mongoose.model('Submission', submissionSchema);

@@ -1,5 +1,36 @@
 const mongoose = require("mongoose");
 
+const schemeOfWorkSchema = new mongoose.Schema({
+    week: {
+        type: Number,
+        required: true,
+    },
+    topic: {
+        type: String,
+        required: true,
+    },
+    description: {
+        type: String,
+        default: "",
+    },
+    deadline: {
+        type: Date,
+        required: true,
+    },
+    expectedOutcome: {
+        type: String,
+        default: "",
+    },
+    status: {
+        type: String,
+        enum: ['Pending', 'Completed', 'Late'],
+        default: 'Pending'
+    },
+    completedDate: {
+        type: Date,
+    }
+}, { timestamps: true });
+
 const subjectSchema = new mongoose.Schema({
     subName: {
         type: String,
@@ -25,6 +56,15 @@ const subjectSchema = new mongoose.Schema({
     teacher: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'teacher',
+    },
+    schemeOfWork: [schemeOfWorkSchema],
+    description: {
+        type: String,
+        default: "",
+    },
+    duration: {
+        type: String,
+        default: "",
     }
 }, { timestamps: true });
 

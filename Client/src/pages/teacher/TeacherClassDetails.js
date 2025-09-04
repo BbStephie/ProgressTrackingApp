@@ -39,7 +39,7 @@ const TeacherClassDetails = () => {
     })
 
     const StudentsButtonHaver = ({ row }) => {
-        const options = [ 'Provide Marks'];
+        const options = [ 'Take attendance'];
 
         const [open, setOpen] = React.useState(false);
         const anchorRef = React.useRef(null);

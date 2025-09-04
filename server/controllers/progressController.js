@@ -1,35 +1,75 @@
 // controllers/progressController.js
 const Submission = require('../models/submissionModel');
 const Assessment = require('../models/assessmentSchema');
-const Subject = require('../models/subjectSchema'); // Assuming this is your course model
+const Subject = require('../models/subjectSchema');
 
 exports.getTraineeProgress = async (req, res) => {
   try {
     const { traineeId } = req.params;
+    
+    console.log('📊 Fetching progress for trainee:', traineeId);
+
+    // Validate traineeId
+    if (!traineeId || traineeId === 'undefined') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid trainee ID provided'
+      });
+    }
 
     // Fetch all submissions for this trainee with populated assessment details
+    console.log('🔍 Searching for submissions...');
     const submissions = await Submission.find({ traineeId })
       .populate({
         path: 'assignmentId',
-        select: 'title submissionDate subName', // Include submission deadline
+        select: 'title submissionDate subName',
         populate: {
-          path: 'subName', // Assuming this references the subject/course
-          model: 'Subject',
+          path: 'subject',
+          model: 'subject',
           select: 'subName subCode'
         }
       })
       .sort({ submittedAt: 1 });
 
+    console.log(`✅ Found ${submissions.length} submissions`);
+
+    // If no submissions found, return empty progress
+    if (!submissions || submissions.length === 0) {
+      return res.json({
+        success: true,
+        message: 'No submissions found for this trainee',
+        overallStats: {
+          totalCourses: 0,
+          totalSubmissions: 0,
+          totalPoints: 0,
+          overallAverage: 0,
+          totalOnTimeSubmissions: 0,
+          totalLateSubmissions: 0
+        },
+        courseProgress: []
+      });
+    }
+
     // Group progress by course/subject
     const progressMap = {};
+    let processedSubmissions = 0;
 
-    submissions.forEach(submission => {
-      if (!submission.assignmentId || !submission.assignmentId.subName) {
-        return; // Skip if assessment or subject is not found
+    submissions.forEach((submission, index) => {
+      console.log(`Processing submission ${index + 1}/${submissions.length}`, submission);
+      
+      // Skip if assessment or subject is not populated
+      if (!submission.assignmentId) {
+        console.log('⚠️  Skipping submission - no assessment found');
+        return;
       }
 
-      const courseId = submission.assignmentId.subName._id.toString();
-      const courseName = submission.assignmentId.subName.subName;
+      if (!submission.assignmentId.subject) {
+        console.log('⚠️  Skipping submission - no subject found');
+        return;
+      }
+
+      const courseId = submission.assignmentId.subject._id.toString();
+      const courseName = submission.assignmentId.subject.subName;
 
       // Initialize course progress if not exists
       if (!progressMap[courseId]) {
@@ -43,7 +83,7 @@ exports.getTraineeProgress = async (req, res) => {
           points: 0,
           onTimeSubmissions: 0,
           lateSubmissions: 0,
-          submissions: [] // Track individual submissions for detailed analysis
+          submissions: []
         };
       }
 
@@ -60,20 +100,20 @@ exports.getTraineeProgress = async (req, res) => {
       const isOnTime = submissionDate <= deadline;
       
       if (isOnTime) {
-        submissionPoints = 2; // 2 points for on-time submission
+        submissionPoints = 2;
         courseProgress.onTimeSubmissions += 1;
       } else {
-        submissionPoints = 1; // 1 point for late submission
+        submissionPoints = 1;
         courseProgress.lateSubmissions += 1;
       }
 
       courseProgress.points += submissionPoints;
 
       // Track graded submissions and scores
-      if (submission.status === 'graded' && submission.score !== undefined) {
+      if (submission.status === 'graded' && typeof submission.score === 'number') {
         courseProgress.gradedSubmissions += 1;
         courseProgress.totalScore += submission.score;
-        courseProgress.totalPossibleScore += 100; // Assuming max score is 100
+        courseProgress.totalPossibleScore += 100;
       }
 
       // Store individual submission details
@@ -88,20 +128,24 @@ exports.getTraineeProgress = async (req, res) => {
         feedback: submission.feedback,
         points: submissionPoints
       });
+
+      processedSubmissions++;
     });
+
+    console.log(`✅ Processed ${processedSubmissions} submissions`);
 
     // Calculate final progress metrics
     const progressResult = Object.values(progressMap).map(course => {
       const averageScore = course.gradedSubmissions > 0 
-        ? (course.totalScore / course.gradedSubmissions).toFixed(2) 
+        ? Number((course.totalScore / course.gradedSubmissions).toFixed(2))
         : 0;
 
       const completionRate = course.totalSubmissions > 0 
-        ? ((course.gradedSubmissions / course.totalSubmissions) * 100).toFixed(1)
+        ? Number(((course.gradedSubmissions / course.totalSubmissions) * 100).toFixed(1))
         : 0;
 
       const onTimeRate = course.totalSubmissions > 0
-        ? ((course.onTimeSubmissions / course.totalSubmissions) * 100).toFixed(1)
+        ? Number(((course.onTimeSubmissions / course.totalSubmissions) * 100).toFixed(1))
         : 0;
 
       return {
@@ -109,10 +153,10 @@ exports.getTraineeProgress = async (req, res) => {
         courseName: course.courseName,
         submissions: course.totalSubmissions,
         gradedSubmissions: course.gradedSubmissions,
-        averageScore: parseFloat(averageScore),
+        averageScore: averageScore,
         points: course.points,
-        completionRate: parseFloat(completionRate),
-        onTimeRate: parseFloat(onTimeRate),
+        completionRate: completionRate,
+        onTimeRate: onTimeRate,
         onTimeSubmissions: course.onTimeSubmissions,
         lateSubmissions: course.lateSubmissions,
         detailedSubmissions: course.submissions
@@ -120,16 +164,25 @@ exports.getTraineeProgress = async (req, res) => {
     });
 
     // Calculate overall statistics
+    const totalSubmissions = progressResult.reduce((sum, course) => sum + course.submissions, 0);
+    const totalPoints = progressResult.reduce((sum, course) => sum + course.points, 0);
+    const totalOnTime = progressResult.reduce((sum, course) => sum + course.onTimeSubmissions, 0);
+    const totalLate = progressResult.reduce((sum, course) => sum + course.lateSubmissions, 0);
+    
+    const overallAverage = progressResult.length > 0 && progressResult.some(course => course.averageScore > 0)
+      ? Number((progressResult.reduce((sum, course) => sum + course.averageScore, 0) / progressResult.filter(course => course.averageScore > 0).length).toFixed(2))
+      : 0;
+
     const overallStats = {
       totalCourses: progressResult.length,
-      totalSubmissions: progressResult.reduce((sum, course) => sum + course.submissions, 0),
-      totalPoints: progressResult.reduce((sum, course) => sum + course.points, 0),
-      overallAverage: progressResult.length > 0 
-        ? (progressResult.reduce((sum, course) => sum + course.averageScore, 0) / progressResult.length).toFixed(2)
-        : 0,
-      totalOnTimeSubmissions: progressResult.reduce((sum, course) => sum + course.onTimeSubmissions, 0),
-      totalLateSubmissions: progressResult.reduce((sum, course) => sum + course.lateSubmissions, 0)
+      totalSubmissions: totalSubmissions,
+      totalPoints: totalPoints,
+      overallAverage: overallAverage,
+      totalOnTimeSubmissions: totalOnTime,
+      totalLateSubmissions: totalLate
     };
+
+    console.log('📊 Final stats:', overallStats);
 
     res.json({
       success: true,
@@ -138,11 +191,13 @@ exports.getTraineeProgress = async (req, res) => {
     });
 
   } catch (err) {
-    console.error('Error fetching trainee progress:', err);
+    console.error('❌ Error in getTraineeProgress:', err);
+    console.error('Stack trace:', err.stack);
+    
     res.status(500).json({ 
       success: false,
       message: 'Error fetching trainee progress',
-      error: err.message 
+      error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
     });
   }
 };

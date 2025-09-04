@@ -24,6 +24,9 @@ import StudentAttendance from './studentRelated/StudentAttendance';
 import StudentExamMarks from './studentRelated/StudentExamMarks';
 import ViewStudent from './studentRelated/ViewStudent';
 
+import StudentProgressPage from '../student/StudentProgressPage';
+
+
 import AddNotice from './noticeRelated/AddNotice';
 import ShowNotices from './noticeRelated/ShowNotices';
 
@@ -133,6 +136,9 @@ const AdminDashboard = () => {
                         <Route path="/Admin/teachers/choosesubject/:id" element={<ChooseSubject situation="Norm" />} />
                         <Route path="/Admin/teachers/choosesubject/:classID/:teacherID" element={<ChooseSubject situation="Teacher" />} />
                         <Route path="/Admin/teachers/addteacher/:id" element={<AddTeacher />} />
+
+                        {/* Trainee Progress */}
+                        <Route path="/Admin/trainee-progress" element={<StudentProgressPage />} />
 
                         <Route path="/logout" element={<Logout />} />
                     </Routes>

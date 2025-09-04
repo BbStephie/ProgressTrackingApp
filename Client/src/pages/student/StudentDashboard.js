@@ -21,6 +21,7 @@ import Logout from '../Logout'
 import AccountMenu from '../../components/AccountMenu';
 import { AppBar, Drawer } from '../../components/styles';
 import StudentAssessmentsPage from './StudentAssessmentsPage';
+import StudentProgressPage from './StudentProgressPage';
 
 const StudentDashboard = () => {
     const [open, setOpen] = useState(true);
@@ -76,15 +77,11 @@ const StudentDashboard = () => {
                         <Route path='*' element={<Navigate to="/" />} />
                         <Route path="/Student/dashboard" element={<StudentHomePage />} />
                         <Route path="/Student/profile" element={<StudentProfile />} />
-
                         <Route path="/Student/subjects" element={<StudentSubjects />} /> 
-
-                        {/* Assessments */}
                         <Route path="/Student/studentAssessments" element={<StudentAssessmentsPage />} />
-
+                        <Route path="/Student/progress" element={<StudentProgressPage />} /> {/* Remove traineeId prop */}
                         <Route path="/Student/attendance" element={<ViewStdAttendance />} />
                         <Route path="/Student/complain" element={<StudentComplain />} />
-
                         <Route path="/logout" element={<Logout />} />
                     </Routes>
                 </Box>

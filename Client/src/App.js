@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage';
 import AdminRegisterPage from './pages/admin/AdminRegisterPage';
 import ChooseUser from './pages/ChooseUser';
 import StudentAssessmentsPage from './pages/student/StudentAssessmentsPage';
+import StudentProgressPage from './pages/student/StudentProgressPage';
 import AssessmentsPage from './pages/teacher/AssessmentsPage';
 
 const App = () => {
@@ -28,12 +29,14 @@ const App = () => {
 
           <Route path="/Adminregister" element={<AdminRegisterPage />} />
 
-          <Route path='*' element={<Navigate to="/" />} />
-        </Routes>}
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      }
 
       {currentRole === "Admin" &&
         <>
           <AdminDashboard />
+         
         </>
       }
 
@@ -42,6 +45,7 @@ const App = () => {
           <StudentDashboard />
           <Routes>
             <Route path="/Student/assessments" element={<StudentAssessmentsPage />} />
+            <Route path="/Student/progress" element={<StudentProgressPage />} /> {/* Remove traineeId prop */}
           </Routes>
         </>
       }
