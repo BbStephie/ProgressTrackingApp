@@ -30,12 +30,16 @@ const SideBar = () => {
                     </ListItemIcon>
                     <ListItemText primary="Training Programs" />
                 </ListItemButton>
+
+
                 <ListItemButton component={Link} to="/Admin/subjects">
                     <ListItemIcon>
                         <AssignmentIcon color={location.pathname.startsWith("/Admin/subjects") ? 'primary' : 'inherit'} />
                     </ListItemIcon>
                     <ListItemText primary="Courses" />
                 </ListItemButton>
+
+                
                 <ListItemButton component={Link} to="/Admin/teachers">
                     <ListItemIcon>
                         <SupervisorAccountOutlinedIcon color={location.pathname.startsWith("/Admin/teachers") ? 'primary' : 'inherit'} />
@@ -60,12 +64,7 @@ const SideBar = () => {
                     </ListItemIcon>
                     <ListItemText primary="Complains" />
                 </ListItemButton>
-                <ListItemButton component={Link} to="/Admin/trainee-progress"> {/* Added the link for "Consult Trainee Progress" */}
-                    <ListItemIcon>
-                        <AssessmentIcon color={location.pathname.startsWith("/Admin/trainee-progress") ? 'primary' : 'inherit'} />
-                    </ListItemIcon>
-                    <ListItemText primary="Trainee Progress" />
-                </ListItemButton>
+              
             </React.Fragment>
             <Divider sx={{ my: 1 }} />
             <React.Fragment>

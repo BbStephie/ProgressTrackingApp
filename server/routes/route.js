@@ -1,63 +1,110 @@
 // routes.js
-const router = require('express').Router();
-const multer = require('multer');
-const fs = require('fs');
-const cloudinary = require('../cloudinary.js');
-
+const router = require("express").Router();
+const multer = require("multer");
+const fs = require("fs");
+const cloudinary = require("../cloudinary.js");
 
 // ==================== CONTROLLERS ====================
-const { 
-  submitAssessment, 
-  getSubmissionsByTrainee, 
-  gradeSubmission 
-} = require('../controllers/submission-controller.js');
+const {
+  submitAssessment,
+  getSubmissionsByTrainee,
+  gradeSubmission,
+} = require("../controllers/submission-controller.js");
 
-const { 
-  adminRegister, adminLogIn, getAdminDetail 
-} = require('../controllers/admin-controller.js');
+const {
+  adminRegister,
+  adminLogIn,
+  getAdminDetail,
+} = require("../controllers/admin-controller.js");
 
-const { 
-  sclassCreate, sclassList, deleteSclass, deleteSclasses, getSclassDetail, getSclassStudents 
-} = require('../controllers/class-controller.js');
+const {
+  sclassCreate,
+  sclassList,
+  deleteSclass,
+  deleteSclasses,
+  getSclassDetail,
+  getSclassStudents,
+} = require("../controllers/class-controller.js");
 
-const { 
-  complainCreate, complainList 
-} = require('../controllers/complain-controller.js');
+const {
+  complainCreate,
+  complainList,
+} = require("../controllers/complain-controller.js");
 
-const { 
-  noticeCreate, noticeList, deleteNotices, deleteNotice, updateNotice 
-} = require('../controllers/notice-controller.js');
+const {
+  noticeCreate,
+  noticeList,
+  deleteNotices,
+  deleteNotice,
+  updateNotice,
+} = require("../controllers/notice-controller.js");
 
-const { 
-  studentRegister, studentLogIn, getStudents, getStudentDetail, deleteStudents, deleteStudent, updateStudent,
-  studentAttendance, deleteStudentsByClass, updateExamResult, clearAllStudentsAttendanceBySubject,
-  clearAllStudentsAttendance, removeStudentAttendanceBySubject, removeStudentAttendance 
-} = require('../controllers/student_controller.js');
+const {
+  studentRegister,
+  studentLogIn,
+  getStudents,
+  getStudentDetail,
+  deleteStudents,
+  deleteStudent,
+  updateStudent,
+  studentAttendance,
+  deleteStudentsByClass,
+  updateExamResult,
+  clearAllStudentsAttendanceBySubject,
+  clearAllStudentsAttendance,
+  removeStudentAttendanceBySubject,
+  removeStudentAttendance,
+} = require("../controllers/student_controller.js");
 
-const { 
-  subjectCreate, classSubjects, deleteSubjectsByClass, getSubjectDetail, deleteSubject,
-  freeSubjectList, allSubjects, findAllSubjects, deleteSubjects,
-  addSchemeOfWork, updateSchemeOfWork, markSchemeItemComplete, 
-    deleteSchemeOfWorkItem, getSubjectProgress
-} = require('../controllers/subject-controller.js');
+const {
+  subjectCreate,
+  classSubjects,
+  deleteSubjectsByClass,
+  getSubjectDetail,
+  deleteSubject,
+  freeSubjectList,
+  allSubjects,
+  findAllSubjects,
+  deleteSubjects,
+  addSchemeOfWork,
+  updateSchemeOfWork,
+  markSchemeItemComplete,
+  deleteSchemeOfWorkItem,
+  getSubjectProgress,
+  getTeacherSubject,
+} = require("../controllers/subject-controller.js");
 
-const { 
-  teacherRegister, teacherLogIn, getTeachers, getTeacherDetail, deleteTeachers, deleteTeachersByClass, 
-  deleteTeacher, updateTeacherSubject, teacherAttendance 
-} = require('../controllers/teacher-controller.js');
+const {
+  teacherRegister,
+  teacherLogIn,
+  getTeachers,
+  getTeacherDetail,
+  deleteTeachers,
+  deleteTeachersByClass,
+  deleteTeacher,
+  updateTeacherSubject,
+  teacherAttendance,
+} = require("../controllers/teacher-controller.js");
 
-const { 
-  createAssessment, getAssessmentsBySubject, deleteAssessment, getAllAssessment,
-  getAssessmentSubmissions, getPendingSubmissionsByTeacher
-} = require('../controllers/assessment-controller.js');
+const {
+  createAssessment,
+  getAssessmentsBySubject,
+  deleteAssessment,
+  getAllAssessment,
+  getAssessmentSubmissions,
+  getPendingSubmissionsByTeacher,
+} = require("../controllers/assessment-controller.js");
+
+const Teacher = require("../models/teacherSchema.js");
 
 // ==================== MULTER CONFIG ====================
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    if (!fs.existsSync('uploads/')) fs.mkdirSync('uploads/', { recursive: true });
-    cb(null, 'uploads/');
+    if (!fs.existsSync("uploads/"))
+      fs.mkdirSync("uploads/", { recursive: true });
+    cb(null, "uploads/");
   },
-  filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+  filename: (req, file, cb) => cb(null, Date.now() + "-" + file.originalname),
 });
 
 const upload = multer({
@@ -68,152 +115,182 @@ const upload = multer({
     const extname = allowedTypes.test(file.originalname.toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
     if (mimetype && extname) return cb(null, true);
-    cb(new Error('Invalid file type'));
+    cb(new Error("Invalid file type"));
+  },
+});
+
+// routes/TraineeprogressRoute.js
+const { getTraineeProgress } = require("../controllers/progressController");
+
+// routes/TraineeprogressRoute.js
+const { getTeacherProgress } = require("../controllers/teacherprogress-controller");
+
+// ==================== ADMIN ====================
+router.post("/AdminReg", adminRegister);
+router.post("/AdminLogin", adminLogIn);
+router.get("/Admin/:id", getAdminDetail);
+
+// ==================== STUDENT ====================
+router.post("/StudentReg", studentRegister);
+router.post("/StudentLogin", studentLogIn);
+router.get("/Students/:id", getStudents);
+router.get("/Student/:id", getStudentDetail);
+router.delete("/Students/:id", deleteStudents);
+router.delete("/StudentsClass/:id", deleteStudentsByClass);
+router.delete("/Student/:id", deleteStudent);
+router.put("/Student/:id", updateStudent);
+router.put("/UpdateExamResult/:id", updateExamResult);
+router.put("/StudentAttendance/:id", studentAttendance);
+router.put(
+  "/RemoveAllStudentsSubAtten/:id",
+  clearAllStudentsAttendanceBySubject
+);
+router.put("/RemoveAllStudentsAtten/:id", clearAllStudentsAttendance);
+router.put("/RemoveStudentSubAtten/:id", removeStudentAttendanceBySubject);
+router.put("/RemoveStudentAtten/:id", removeStudentAttendance);
+
+// ==================== TEACHER ====================
+router.post("/TeacherReg", teacherRegister);
+router.post("/TeacherLogin", teacherLogIn);
+// Add this route to get all teachers for dropdown
+router.get("/Teachers/all", async (req, res) => {
+  try {
+    // This should match your existing getTeachers controller
+    // But return all teachers without pagination
+    const teachers = await Teacher.find({}, "name _id email"); // Adjust fields as needed
+    res.json(teachers);
+  } catch (error) {
+    console.error("Error fetching teachers:", error);
+    res.status(500).json({ message: "Error fetching teachers" });
   }
 });
 
-// routes/progressRoute.js
-const { getTraineeProgress } = require('../controllers/progressController');
-
-
-// ==================== ADMIN ====================
-router.post('/AdminReg', adminRegister);
-router.post('/AdminLogin', adminLogIn);
-router.get('/Admin/:id', getAdminDetail);
-
-// ==================== STUDENT ====================
-router.post('/StudentReg', studentRegister);
-router.post('/StudentLogin', studentLogIn);
-router.get('/Students/:id', getStudents);
-router.get('/Student/:id', getStudentDetail);
-router.delete('/Students/:id', deleteStudents);
-router.delete('/StudentsClass/:id', deleteStudentsByClass);
-router.delete('/Student/:id', deleteStudent);
-router.put('/Student/:id', updateStudent);
-router.put('/UpdateExamResult/:id', updateExamResult);
-router.put('/StudentAttendance/:id', studentAttendance);
-router.put('/RemoveAllStudentsSubAtten/:id', clearAllStudentsAttendanceBySubject);
-router.put('/RemoveAllStudentsAtten/:id', clearAllStudentsAttendance);
-router.put('/RemoveStudentSubAtten/:id', removeStudentAttendanceBySubject);
-router.put('/RemoveStudentAtten/:id', removeStudentAttendance);
-
-// ==================== TEACHER ====================
-router.post('/TeacherReg', teacherRegister);
-router.post('/TeacherLogin', teacherLogIn);
-router.get('/Teachers/:id', getTeachers);
-router.get('/Teacher/:id', getTeacherDetail);
-router.delete('/Teachers/:id', deleteTeachers);
-router.delete('/TeachersClass/:id', deleteTeachersByClass);
-router.delete('/Teacher/:id', deleteTeacher);
-router.put('/TeacherSubject', updateTeacherSubject);
-router.post('/TeacherAttendance/:id', teacherAttendance);
+router.get("/Teachers/:id", getTeachers);
+router.get("/Teacher/:id", getTeacherDetail);
+router.delete("/Teachers/:id", deleteTeachers);
+router.delete("/TeachersClass/:id", deleteTeachersByClass);
+router.delete("/Teacher/:id", deleteTeacher);
+router.put("/TeacherSubject", updateTeacherSubject);
+router.post("/TeacherAttendance/:id", teacherAttendance);
+//fetch teacher progress
+router.get("/teacher/:teacherId/progress", getTeacherProgress);
 
 // ==================== NOTICE ====================
-router.post('/NoticeCreate', noticeCreate);
-router.get('/NoticeList/:id', noticeList);
-router.delete('/Notices/:id', deleteNotices);
-router.delete('/Notice/:id', deleteNotice);
-router.put('/Notice/:id', updateNotice);
+router.post("/NoticeCreate", noticeCreate);
+router.get("/NoticeList/:id", noticeList);
+router.delete("/Notices/:id", deleteNotices);
+router.delete("/Notice/:id", deleteNotice);
+router.put("/Notice/:id", updateNotice);
 
 // ==================== COMPLAIN ====================
-router.post('/ComplainCreate', complainCreate);
-router.get('/ComplainList/:id', complainList);
+router.post("/ComplainCreate", complainCreate);
+router.get("/ComplainList/:id", complainList);
 
 // ==================== SCLASS ====================
-router.post('/SclassCreate', sclassCreate);
-router.get('/SclassList/:id', sclassList);
-router.get('/Sclass/:id', getSclassDetail);
-router.get('/Sclass/Students/:id', getSclassStudents);
-router.delete('/Sclasses/:id', deleteSclasses);
-router.delete('/Sclass/:id', deleteSclass);
+router.post("/SclassCreate", sclassCreate);
+router.get("/SclassList/:id", sclassList);
+router.get("/Sclass/:id", getSclassDetail);
+router.get("/Sclass/Students/:id", getSclassStudents);
+router.delete("/Sclasses/:id", deleteSclasses);
+router.delete("/Sclass/:id", deleteSclass);
 
 // ==================== SUBJECT ====================
-router.post('/SubjectCreate', subjectCreate);
-router.get('/AllSubjects/:id', allSubjects);
-router.get('/AllSubjects', findAllSubjects);
-router.get('/ClassSubjects/:id', classSubjects);
-router.get('/FreeSubjectList/:id', freeSubjectList);
-router.get('/Subject/:id', getSubjectDetail);
-router.delete('/Subject/:id', deleteSubject);
-router.delete('/Subjects/:id', deleteSubjects);
-router.delete('/SubjectsClass/:id', deleteSubjectsByClass);
+router.post("/SubjectCreate", subjectCreate);
+router.get("/AllSubjects/:id", allSubjects);
+router.get("/AllSubjects", findAllSubjects);
+router.get("/ClassSubjects/:id", classSubjects);
+router.get("/FreeSubjectList/:id", freeSubjectList);
+router.get("/Subject/:id", getSubjectDetail);
+router.delete("/Subject/:id", deleteSubject);
+router.delete("/Subjects/:id", deleteSubjects);
+router.delete("/SubjectsClass/:id", deleteSubjectsByClass);
+router.get("/teacher/subjects/:id", getTeacherSubject);
 
 // ==================== SCHEME OF WORK ====================
-// Add scheme of work item to a subject
-router.post('/Subject/:subjectId/scheme', addSchemeOfWork);
 
-// Update scheme of work item
-router.put('/Subject/:subjectId/scheme/:itemId', updateSchemeOfWork);
+//  Add scheme of work item to a subject
+router.post("/Subject/:subjectId/scheme", addSchemeOfWork);
 
-// Mark scheme of work item as complete
-router.put('/Subject/:subjectId/scheme/:itemId/complete', markSchemeItemComplete);
+//  Update scheme of work item
+router.put("/Subject/:subjectId/scheme/:itemId", updateSchemeOfWork);
 
-// Delete scheme of work item
-router.delete('/Subject/:subjectId/scheme/:itemId', deleteSchemeOfWorkItem);
+//  Mark scheme of work item as complete (use PATCH for partial update)
+router.patch(
+  "/Subject/:subjectId/scheme/:itemId/complete",
+  markSchemeItemComplete
+);
 
-// Get subject progress with scheme of work
-router.get('/Subject/:subjectId/progress', getSubjectProgress);
+//  Delete scheme of work item
+router.delete("/Subject/:subjectId/scheme/:itemId", deleteSchemeOfWorkItem);
+
+//  Get subject progress with scheme of work stats
+router.get("/Subject/:subjectId/progress", getSubjectProgress);
 
 // ==================== ASSESSMENTS ====================
-router.post('/Assessment', upload.single('contentFile'), createAssessment);
-router.get('/Assessment/subject/:subjectId', getAssessmentsBySubject);
-router.get('/Assessment', getAllAssessment);
-router.delete('/Assessment/:id', deleteAssessment);
+router.post("/Assessment", upload.single("contentFile"), createAssessment);
+router.get("/Assessment/subject/:subjectId", getAssessmentsBySubject);
+router.get("/Assessment", getAllAssessment);
+router.delete("/Assessment/:id", deleteAssessment);
 
 // ==================== SUBMISSIONS ====================
 // Submit an assessment (trainee)
-router.post('/Assessment/:id/submit', upload.single('submissionFile'), submitAssessment);
+router.post(
+  "/Assessment/:id/submit",
+  upload.single("submissionFile"),
+  submitAssessment
+);
 
 // Trainer views submissions for a specific assessment
-router.get('/Assessment/:id/submissions', getAssessmentSubmissions);
+router.get("/Assessment/:id/submissions", getAssessmentSubmissions);
 
 // Get pending submissions for teacher dashboard
-router.get('/teacher/:teacherId/pending-submissions', getPendingSubmissionsByTeacher);
+router.get(
+  "/teacher/:teacherId/pending-submissions",
+  getPendingSubmissionsByTeacher
+);
 
 // Get all submissions by trainee
-router.get('/Submissions/trainee/:traineeId', getSubmissionsByTrainee);
+router.get("/Submissions/trainee/:traineeId", getSubmissionsByTrainee);
 
 // Grade a submission - Updated to use PUT method and correct path
-router.put('/submissions/:submissionId/grade', gradeSubmission);
-
+router.put("/submissions/:submissionId/grade", gradeSubmission);
 
 // ================ GET progress by trainee ID ================
 // Test endpoint to verify the route is working
-router.get('/progress/test', (req, res) => {
+router.get("/progress/test", (req, res) => {
   res.json({
     success: true,
-    message: 'Progress route is working!',
-    timestamp: new Date().toISOString()
+    message: "Progress route is working!",
+    timestamp: new Date().toISOString(),
   });
 });
 
 // The existing progress route (make sure this comes AFTER the test route)
-router.get('/progress/:traineeId', getTraineeProgress);
-
+router.get("/progress/:traineeId", getTraineeProgress);
 
 // ==================== CLOUDINARY UPLOAD ====================
-router.post('/upload', upload.single('file'), async (req, res) => {
+router.post("/upload", upload.single("file"), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    if (!req.file) return res.status(400).json({ error: "No file uploaded" });
 
     const result = await cloudinary.uploader.upload(req.file.path, {
-      folder: 'my_uploads',
-      resource_type: 'auto',
+      folder: "my_uploads",
+      resource_type: "auto",
     });
 
     fs.unlinkSync(req.file.path);
     res.json({ url: result.secure_url });
   } catch (err) {
-    console.error('Upload error:', err);
-    res.status(500).json({ error: 'Upload failed: ' + err.message });
+    console.error("Upload error:", err);
+    res.status(500).json({ error: "Upload failed: " + err.message });
   }
 });
 
 // ==================== ERROR HANDLING ====================
 router.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
-    if (error.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ message: 'File too large' });
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({ message: "File too large" });
     }
     return res.status(400).json({ message: error.message });
   }

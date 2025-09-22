@@ -1,13 +1,24 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { useSelector } from "react-redux"; // Add this import
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { useSelector } from "react-redux"; 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
+import { useParams } from "react-router-dom";
 
-const StudentProgressPage = () => {
+const StudentProgressPage = (props) => {
   // Get current user from Redux instead of URL params
-  const { currentUser } = useSelector(state => state.user);
+  const { currentUser } = useSelector((state) => state.user);
   const traineeId = currentUser?._id; // Get the actual student ID
-  
+  const { studentID } = useParams();
+
   const [progress, setProgress] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -19,22 +30,15 @@ const StudentProgressPage = () => {
         setLoading(false);
         return;
       }
-
-      console.log('📊 Fetching progress for trainee:', traineeId);
+      const IdToUse = studentID || props?.studentId || traineeId;
 
       try {
         setLoading(true);
-        
-        // First test if the endpoint is working
-        console.log('🧪 Testing progress endpoint...');
-        const testRes = await axios.get(`http://localhost:5000/progress/test`);
-        console.log('✅ Test response:', testRes.data);
-        
-        // Now fetch actual progress
-        console.log('📈 Fetching actual progress...');
-        const res = await axios.get(`http://localhost:5000/progress/${traineeId}`);
-        console.log('📊 Progress response:', res.data);
-        
+
+        const res = await axios.get(
+          `http://localhost:5000/progress/${IdToUse}`
+        );
+
         // Handle the response structure from your controller
         if (res.data.success && res.data.courseProgress) {
           setProgress(res.data.courseProgress);
@@ -48,12 +52,15 @@ const StudentProgressPage = () => {
           message: err.message,
           response: err.response?.data,
           status: err.response?.status,
-          url: err.config?.url
+          url: err.config?.url,
         });
-        
-        const errorMessage = err.response?.data?.message || 
-                           err.response?.data?.error || 
-                           `Failed to fetch progress data (${err.response?.status || 'Network Error'})`;
+
+        const errorMessage =
+          err.response?.data?.message ||
+          err.response?.data?.error ||
+          `Failed to fetch progress data (${
+            err.response?.status || "Network Error"
+          })`;
         setError(errorMessage);
         setProgress([]);
       } finally {
@@ -79,8 +86,8 @@ const StudentProgressPage = () => {
         <h2 className="text-xl font-bold mb-4">📊 My Progress</h2>
         <div className="text-red-500 text-center">
           <p>Error: {error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
+          <button
+            onClick={() => window.location.reload()}
             className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
             Retry
@@ -105,7 +112,7 @@ const StudentProgressPage = () => {
   return (
     <div className="p-6">
       <h2 className="text-xl font-bold mb-4">📊 My Progress</h2>
-      
+
       {/* Overall Stats */}
       <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-blue-100 p-4 rounded-lg">
@@ -127,10 +134,15 @@ const StudentProgressPage = () => {
         <div className="bg-purple-100 p-4 rounded-lg">
           <h3 className="font-semibold text-purple-800">Average Score</h3>
           <p className="text-2xl font-bold text-purple-600">
-            {progress.length > 0 
-              ? (progress.reduce((sum, course) => sum + course.averageScore, 0) / progress.length).toFixed(1)
-              : 0
-            }%
+            {progress.length > 0
+              ? (
+                  progress.reduce(
+                    (sum, course) => sum + course.averageScore,
+                    0
+                  ) / progress.length
+                ).toFixed(1)
+              : 0}
+            %
           </p>
         </div>
       </div>
@@ -138,14 +150,21 @@ const StudentProgressPage = () => {
       {/* Progress Chart */}
       <div className="bg-white p-4 rounded-lg shadow mb-6">
         <h3 className="text-lg font-semibold mb-4">Course Progress Overview</h3>
-        <ResponsiveContainer width="100%" height={400}>
-          <BarChart data={progress} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+        <ResponsiveContainer width="90%" height={300}>
+          <BarChart
+            data={progress}
+            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+          >
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="courseName" />
             <YAxis />
             <Tooltip />
             <Legend />
-            <Bar dataKey="submissions" fill="#8884d8" name="Total Submissions" />
+            <Bar
+              dataKey="submissions"
+              fill="#8884d8"
+              name="Total Submissions"
+            />
             <Bar dataKey="averageScore" fill="#82ca9d" name="Average Score %" />
             <Bar dataKey="points" fill="#ffc658" name="Points Earned" />
           </BarChart>
@@ -176,11 +195,15 @@ const StudentProgressPage = () => {
               </div>
               <div className="flex justify-between">
                 <span>On Time:</span>
-                <span className="font-medium text-green-600">{course.onTimeSubmissions}</span>
+                <span className="font-medium text-green-600">
+                  {course.onTimeSubmissions}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Late:</span>
-                <span className="font-medium text-red-600">{course.lateSubmissions}</span>
+                <span className="font-medium text-red-600">
+                  {course.lateSubmissions}
+                </span>
               </div>
             </div>
           </div>

@@ -1,53 +1,102 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { getClassStudents, getSubjectDetails } from '../../../redux/sclassRelated/sclassHandle';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import {
-  Box, Tab, Container, Typography, BottomNavigation, BottomNavigationAction,
-  Paper, Grid, Card, CardContent, Divider, LinearProgress,
-  Badge
-} from '@mui/material';
-import { BlueButton, GreenButton, PurpleButton } from '../../../components/buttonStyles';
-import TableTemplate from '../../../components/TableTemplate';
-import TabContext from '@mui/lab/TabContext';
-import TabList from '@mui/lab/TabList';
-import TabPanel from '@mui/lab/TabPanel';
-
-import InsertChartIcon from '@mui/icons-material/InsertChart';
-import InsertChartOutlinedIcon from '@mui/icons-material/InsertChartOutlined';
-import TableChartIcon from '@mui/icons-material/TableChart';
-import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
-import AddWeekTask from '../../../components/AddWeekTask';
-import StatusBadge from '../../../components/StatusBadge';
-
+  getClassStudents,
+  getSubjectDetails,
+} from "../../../redux/sclassRelated/sclassHandle";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  Box,
+  Tab,
+  Container,
+  Typography,
+  BottomNavigation,
+  BottomNavigationAction,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  Divider,
+  Checkbox,
+  Button,
+  Chip,
+  AccordionSummary,
+  Accordion,
+  FormControlLabel,
+  AccordionDetails,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  Snackbar,
+  Alert,
+} from "@mui/material";
+import {
+  BlueButton,
+  GreenButton,
+  PurpleButton,
+} from "../../../components/buttonStyles";
+import TabContext from "@mui/lab/TabContext";
+import TabList from "@mui/lab/TabList";
+import TabPanel from "@mui/lab/TabPanel";
+import InsertChartIcon from "@mui/icons-material/InsertChart";
+import InsertChartOutlinedIcon from "@mui/icons-material/InsertChartOutlined";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import TableChartOutlinedIcon from "@mui/icons-material/TableChartOutlined";
+import { ExpandMore, Delete, Edit } from "@mui/icons-material";
+import StatusBadge from "../../../components/StatusBadge";
+import AddSchemeModal from "../../../components/AddSchemeModal";
 
 const ViewSubject = () => {
   const navigate = useNavigate();
   const params = useParams();
   const dispatch = useDispatch();
-  const { subloading, subjectDetails, sclassStudents, getresponse, error } = useSelector((state) => state.sclass);
+  const { subloading, subjectDetails, sclassStudents, getresponse, error } =
+    useSelector((state) => state.sclass);
 
   const { classID, subjectID } = params;
+
+  // State for delete confirmation dialog
+  const [deleteDialog, setDeleteDialog] = useState({
+    open: false,
+    schemeId: null,
+    schemeTitle: "",
+  });
+
+  // State for notifications
+  const [notification, setNotification] = useState({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  // State for refreshing data
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     dispatch(getSubjectDetails(subjectID, "Subject"));
     dispatch(getClassStudents(classID));
-  }, [dispatch, subjectID, classID]);
+  }, [dispatch, subjectID, classID, refreshTrigger]);
 
   if (error) {
     console.log(error);
   }
 
-  const [value, setValue] = useState('1');
+  console.log("subjectDetails: ", subjectDetails);
+
+  const [value, setValue] = useState("1");
   const handleChange = (event, newValue) => setValue(newValue);
 
-  const [selectedSection, setSelectedSection] = useState('attendance');
-  const handleSectionChange = (event, newSection) => setSelectedSection(newSection);
+  const [selectedSection, setSelectedSection] = useState("attendance");
+  const handleSectionChange = (event, newSection) =>
+    setSelectedSection(newSection);
 
   const studentColumns = [
-    { id: 'rollNum', label: 'Roll No.', minWidth: 100 },
-    { id: 'name', label: 'Name', minWidth: 170 },
+    { id: "rollNum", label: "Roll No.", minWidth: 100 },
+    { id: "name", label: "Name", minWidth: 170 },
   ];
 
   const studentRows = sclassStudents.map((student) => ({
@@ -56,48 +105,110 @@ const ViewSubject = () => {
     id: student._id,
   }));
 
-const [schemeItems, setSchemeItems] = useState([]);
-const [newItem, setNewItem] = useState({ week: "", topic: "", description: "", deadline: "" });
+  const [schemeItems, setSchemeItems] = useState([]);
+  const [newItem, setNewItem] = useState({
+    week: "",
+    topic: "",
+    description: "",
+    deadline: "",
+  });
 
-// Fetch scheme items whenever subjectDetails changes
-useEffect(() => {
-  if (subjectDetails?.schemeOfWork) {
-    setSchemeItems(subjectDetails.schemeOfWork);
-  }
-}, [subjectDetails]);
+  // Fetch scheme items whenever subjectDetails changes
+  useEffect(() => {
+    if (subjectDetails?.schemeOfWork) {
+      setSchemeItems(subjectDetails.schemeOfWork);
+    }
+  }, [subjectDetails]);
 
-const handleMarkComplete = async (itemId) => {
-  try {
-    // Call backend API to mark complete
-    await axios.put(`/Subject/${subjectID}/scheme/${itemId}/complete`, { teacherId: "YOUR_TEACHER_ID" });
-    
-    // Update local state
-    setSchemeItems(prev =>
-      prev.map(item =>
-        item._id === itemId ? { ...item, status: "Completed" } : item
-      )
-    );
-  } catch (err) {
-    console.error(err);
-  }
-};
+  const [addModal, setAddModal] = useState(false);
 
-const handleAddItem = async () => {
-  try {
-    const res = await axios.post(`/Subject/${subjectID}/scheme`, newItem);
-    setSchemeItems(prev => [...prev, res.data]); // Add new item locally
-    setNewItem({ week: "", topic: "", description: "", deadline: "" });
-  } catch (err) {
-    console.error(err);
-  }
-};
+  const handleMarkComplete = async (itemId) => {
+    try {
+      // Call backend API to mark complete
+      await axios.put(`/Subject/${subjectID}/scheme/${itemId}/complete`, {
+        teacherId: "YOUR_TEACHER_ID",
+      });
+
+      // Update local state
+      setSchemeItems((prev) =>
+        prev.map((item) =>
+          item._id === itemId ? { ...item, status: "Completed" } : item
+        )
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleAddItem = async () => {
+    try {
+      const res = await axios.post(`/Subject/${subjectID}/scheme`, newItem);
+      setSchemeItems((prev) => [...prev, res.data]); // Add new item locally
+      setNewItem({ week: "", topic: "", description: "", deadline: "" });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Handle delete scheme confirmation
+  const handleDeleteClick = (schemeId, schemeTitle) => {
+    setDeleteDialog({
+      open: true,
+      schemeId,
+      schemeTitle,
+    });
+  };
+
+  // Handle delete scheme
+  const handleDeleteScheme = async () => {
+    try {
+      const response = await axios.delete(
+        `http://localhost:5000/Subject/${subjectID}/scheme/${deleteDialog.schemeId}`
+      );
+
+      if (response.status === 200) {
+        // Show success notification
+        setNotification({
+          open: true,
+          message: "Scheme of work deleted successfully!",
+          severity: "success",
+        });
+
+        // Trigger data refresh
+        setRefreshTrigger((prev) => prev + 1);
+      }
+    } catch (error) {
+      console.error("Error deleting scheme:", error);
+      setNotification({
+        open: true,
+        message: "Error deleting scheme. Please try again.",
+        severity: "error",
+      });
+    } finally {
+      // Close dialog
+      setDeleteDialog({ open: false, schemeId: null, schemeTitle: "" });
+    }
+  };
+
+  // Close notification
+  const handleCloseNotification = () => {
+    setNotification({ ...notification, open: false });
+  };
 
   const StudentsAttendanceButtonHaver = ({ row }) => (
     <>
-      <BlueButton variant="contained" onClick={() => navigate("/Admin/students/student/" + row.id)}>
+      <BlueButton
+        variant="contained"
+        onClick={() => navigate("/Admin/students/student/" + row.id)}
+      >
         View
       </BlueButton>
-      <PurpleButton variant="contained" onClick={() => navigate(`/Admin/subject/student/attendance/${row.id}/${subjectID}`)}>
+      <PurpleButton
+        variant="contained"
+        onClick={() =>
+          navigate(`/Admin/subject/student/attendance/${row.id}/${subjectID}`)
+        }
+      >
         Take Attendance
       </PurpleButton>
     </>
@@ -105,10 +216,18 @@ const handleAddItem = async () => {
 
   const StudentsMarksButtonHaver = ({ row }) => (
     <>
-      <BlueButton variant="contained" onClick={() => navigate("/Admin/students/student/" + row.id)}>
+      <BlueButton
+        variant="contained"
+        onClick={() => navigate("/Admin/students/student/" + row.id)}
+      >
         View
       </BlueButton>
-      <PurpleButton variant="contained" onClick={() => navigate(`/Admin/subject/student/marks/${row.id}/${subjectID}`)}>
+      <PurpleButton
+        variant="contained"
+        onClick={() =>
+          navigate(`/Admin/subject/student/marks/${row.id}/${subjectID}`)
+        }
+      >
         Provide Marks
       </PurpleButton>
     </>
@@ -117,26 +236,52 @@ const handleAddItem = async () => {
   const SubjectStudentsSection = () => (
     <>
       {getresponse ? (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-          <GreenButton variant="contained" onClick={() => navigate("/Admin/class/addstudents/" + classID)}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "flex-end",
+            marginTop: "16px",
+          }}
+        >
+          <GreenButton
+            variant="contained"
+            onClick={() => navigate("/Admin/class/addstudents/" + classID)}
+          >
             Add Courses
           </GreenButton>
         </Box>
       ) : (
         <>
-         
-
-          <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0 }} elevation={3}>
-            <BottomNavigation value={selectedSection} onChange={handleSectionChange} showLabels>
+          <Paper
+            sx={{ position: "fixed", bottom: 0, left: 0, right: 0 }}
+            elevation={3}
+          >
+            <BottomNavigation
+              value={selectedSection}
+              onChange={handleSectionChange}
+              showLabels
+            >
               <BottomNavigationAction
                 label="Attendance"
                 value="attendance"
-                icon={selectedSection === 'attendance' ? <TableChartIcon /> : <TableChartOutlinedIcon />}
+                icon={
+                  selectedSection === "attendance" ? (
+                    <TableChartIcon />
+                  ) : (
+                    <TableChartOutlinedIcon />
+                  )
+                }
               />
               <BottomNavigationAction
                 label="Marks"
                 value="marks"
-                icon={selectedSection === 'marks' ? <InsertChartIcon /> : <InsertChartOutlinedIcon />}
+                icon={
+                  selectedSection === "marks" ? (
+                    <InsertChartIcon />
+                  ) : (
+                    <InsertChartOutlinedIcon />
+                  )
+                }
               />
             </BottomNavigation>
           </Paper>
@@ -151,42 +296,101 @@ const handleAddItem = async () => {
 
     return (
       <>
-        <Typography variant="h4" align="center" gutterBottom>
+        <Typography variant="h4" fontWeight="bold" align="center" gutterBottom>
           Course Overview
         </Typography>
 
         <Grid container spacing={2}>
           <Grid item xs={12} md={6}>
-            <Card elevation={3}>
+            <Card
+              elevation={3}
+              sx={{
+                textAlign: "center",
+                p: 3,
+                borderRadius: 2,
+                background: "linear-gradient(135deg, #5ea5dfff 50%)",
+                color: "white",
+                mb: 3,
+              }}
+            >
               <CardContent>
-                <Typography variant="h6">Course Name</Typography>
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  align="center"
+                  gutterBottom
+                >
+                  📘 Subject Information
+                </Typography>
+                <Divider sx={{ my: 1 }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Course Name
+                </Typography>
                 <Typography>{subjectDetails?.subName}</Typography>
                 <Divider sx={{ my: 1 }} />
-                <Typography variant="h6">Course Code</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Course Code
+                </Typography>
                 <Typography>{subjectDetails?.subCode}</Typography>
                 <Divider sx={{ my: 1 }} />
-                <Typography variant="h6">Sessions</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Sessions
+                </Typography>
                 <Typography>{subjectDetails?.sessions}</Typography>
               </CardContent>
             </Card>
           </Grid>
 
           <Grid item xs={12} md={6}>
-            <Card elevation={3}>
+            <Card
+              elevation={3}
+              sx={{
+                textAlign: "center",
+                p: 3,
+                borderRadius: 2,
+                background: "linear-gradient(135deg, #5ea5dfff 50%)",
+                color: "white",
+                mb: 3,
+              }}
+            >
               <CardContent>
-                <Typography variant="h6">Class Name</Typography>
-                <Typography>{subjectDetails?.sclassName?.sclassName}</Typography>
+                <Typography
+                  variant="h6"
+                  fontWeight="bold"
+                  align="center"
+                  gutterBottom
+                >
+                  🏫 Class Information
+                </Typography>
                 <Divider sx={{ my: 1 }} />
-                <Typography variant="h6">Number of Trainees</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Class Name
+                </Typography>
+                <Typography>
+                  {subjectDetails?.sclassName?.sclassName}
+                </Typography>
+                <Divider sx={{ my: 1 }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  Number of Trainees
+                </Typography>
                 <Typography>{numberOfStudents}</Typography>
                 <Divider sx={{ my: 1 }} />
                 {subjectDetails?.teacher ? (
                   <>
-                    <Typography variant="h6">Trainer Name</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                      Trainer Name
+                    </Typography>
                     <Typography>{subjectDetails.teacher.name}</Typography>
                   </>
                 ) : (
-                  <GreenButton variant="contained" onClick={() => navigate("/Admin/teachers/addteacher/" + subjectDetails._id)}>
+                  <GreenButton
+                    variant="contained"
+                    onClick={() =>
+                      navigate(
+                        "/Admin/teachers/addteacher/" + subjectDetails._id
+                      )
+                    }
+                  >
                     Add Course Teacher
                   </GreenButton>
                 )}
@@ -194,51 +398,241 @@ const handleAddItem = async () => {
             </Card>
           </Grid>
         </Grid>
-
       </>
     );
   };
 
-  const SchemeOfWorkSection = () => {
-  const schemeOfWork = subjectDetails?.schemeOfWork || []; // Assuming it's an array
-  const [addModal, setAddModal] = useState(false);
+  const SchemeOfWorkSection = ({ refreshData }) => {
+    const schemeOfWork = subjectDetails?.schemeOfWork || [];
+    const [addModal, setAddModal] = useState(false);
+    const [completedItems, setCompletedItems] = useState({});
 
-  return (
-    <>
-      <button onClick={() => setAddModal(true)} className='p-3 bg-blue-800 rounded-xl w-1/6 mb-7 text-white'>Add</button>
-      {schemeOfWork.length === 0 ? (
-        <Typography>No scheme of work available.</Typography>
-      ) : (
+    const handleToggle = (schemeId, topicId, subTopicId = null) => {
+      const key = `${schemeId}-${topicId}-${subTopicId || "main"}`;
+      setCompletedItems((prev) => ({
+        ...prev,
+        [key]: !prev[key],
+      }));
+    };
+
+    const refreshSchemeData = () => {
+      setRefreshTrigger((prev) => prev + 1);
+    };
+
+    return (
+      <>
+        {/* Add button */}
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 3 }}>
+          <Button
+            variant="contained"
+            color="success"
+            onClick={() => setAddModal(true)}
+          >
+            Add Scheme
+          </Button>
+        </Box>
+
+        {/* List of schemes */}
         <Grid container spacing={2}>
-          {schemeOfWork.map((item, index) => (
-            <Grid item xs={12} md={6} key={index}>
-              <Card elevation={2}>
-                <CardContent>
-                  <Typography variant="h6">{item.topic}</Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography>{item.description}</Typography>
-                  {item.date && <Typography variant="caption">Date: {item.date}</Typography>}
-                  <StatusBadge status={item?.status}  />
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
+          {schemeOfWork.length === 0 ? (
+            <Typography>No scheme of work added yet.</Typography>
+          ) : (
+            schemeOfWork.map((scheme) => (
+              <Grid item xs={12} md={6} key={scheme._id}>
+                <Card sx={{ borderRadius: 3, boxShadow: 3 }}>
+                  <CardContent>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 1,
+                      }}
+                    >
+                      <Typography variant="h6" color="primary">
+                        {scheme.moduleTitle}
+                      </Typography>
+                      <Box
+                        sx={{ display: "flex", gap: 1, alignItems: "center" }}
+                      >
+                        {scheme.deadline && (
+                          <Chip
+                            label={`Deadline: ${new Date(
+                              scheme.deadline
+                            ).toLocaleDateString()}`}
+                            color="warning"
+                            size="small"
+                          />
+                        )}
+                        <IconButton
+                          color="error"
+                          size="small"
+                          onClick={() =>
+                            handleDeleteClick(scheme._id, scheme.moduleTitle)
+                          }
+                          sx={{ ml: 1 }}
+                        >
+                          <Delete />
+                        </IconButton>
+                      </Box>
+                    </Box>
+
+                    {scheme.details && (
+                      <Typography variant="body2" sx={{ mt: 1, mb: 1 }}>
+                        📝 {scheme.details}
+                      </Typography>
+                    )}
+
+                    {/* Topics */}
+                    {scheme.topics.map((topic) => (
+                      <Accordion key={topic._id} sx={{ mt: 1 }}>
+                        <AccordionSummary
+                          expandIcon={<ExpandMore />}
+                          aria-controls="panel-content"
+                          id="panel-header"
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <Checkbox
+                              checked={topic.status === "Completed"}
+                              disabled
+                            />
+                            <Typography
+                              sx={{
+                                textDecoration:
+                                  topic.status === "Completed"
+                                    ? "line-through"
+                                    : "none",
+                              }}
+                            >
+                              {topic.title}
+                            </Typography>
+                          </Box>
+                        </AccordionSummary>
+                        <AccordionDetails>
+                          {topic.subTopics.length === 0 ? (
+                            <Typography variant="body2" color="textSecondary">
+                              No subtopics.
+                            </Typography>
+                          ) : (
+                            topic.subTopics.map((sub) => (
+                              <Box
+                                key={sub._id}
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  mb: 0.5,
+                                }}
+                              >
+                                <Checkbox
+                                  checked={sub.status === "Completed"}
+                                  disabled
+                                />
+                                <Typography
+                                  sx={{
+                                    textDecoration:
+                                      sub.status === "Completed"
+                                        ? "line-through"
+                                        : "none",
+                                  }}
+                                >
+                                  {sub.title}
+                                </Typography>
+                              </Box>
+                            ))
+                          )}
+                        </AccordionDetails>
+                      </Accordion>
+                    ))}
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))
+          )}
         </Grid>
-      )}
-      <AddWeekTask open={addModal} subjectId={subjectID} handleClose={() => setAddModal(false)} />
-    </>
-  );
-};
+
+        {/* Modal */}
+        <AddSchemeModal
+          open={addModal}
+          handleClose={() => setAddModal(false)}
+          subjectId={subjectDetails?._id}
+          onSuccess={refreshSchemeData}
+        />
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog
+          open={deleteDialog.open}
+          onClose={() =>
+            setDeleteDialog({ open: false, schemeId: null, schemeTitle: "" })
+          }
+          aria-labelledby="delete-dialog-title"
+          aria-describedby="delete-dialog-description"
+        >
+          <DialogTitle id="delete-dialog-title">Confirm Delete</DialogTitle>
+          <DialogContent>
+            <DialogContentText id="delete-dialog-description">
+              Are you sure you want to delete the scheme "
+              {deleteDialog.schemeTitle}"? This action cannot be undone.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              onClick={() =>
+                setDeleteDialog({
+                  open: false,
+                  schemeId: null,
+                  schemeTitle: "",
+                })
+              }
+              color="primary"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleDeleteScheme}
+              color="error"
+              variant="contained"
+            >
+              Delete
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Notification Snackbar */}
+        <Snackbar
+          open={notification.open}
+          autoHideDuration={6000}
+          onClose={handleCloseNotification}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <Alert
+            onClose={handleCloseNotification}
+            severity={notification.severity}
+            sx={{ width: "100%" }}
+          >
+            {notification.message}
+          </Alert>
+        </Snackbar>
+      </>
+    );
+  };
 
   return (
     <>
       {subloading ? (
         <div>Loading...</div>
       ) : (
-        <Box sx={{ width: '100%', typography: 'body1' }}>
+        <Box sx={{ width: "100%", typography: "body1" }}>
           <TabContext value={value}>
-            <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-              <TabList onChange={handleChange} sx={{ position: 'fixed', width: '100%', bgcolor: 'background.paper', zIndex: 1 }}>
+            <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
+              <TabList
+                onChange={handleChange}
+                sx={{
+                  position: "fixed",
+                  width: "100%",
+                  bgcolor: "background.paper",
+                  zIndex: 1,
+                }}
+              >
                 <Tab label="Details" value="1" />
                 <Tab label="Scheme of Work" value="2" />
               </TabList>
@@ -248,7 +642,7 @@ const handleAddItem = async () => {
                 <SubjectDetailsSection />
               </TabPanel>
               <TabPanel value="2">
-                 <SchemeOfWorkSection /> 
+                <SchemeOfWorkSection />
               </TabPanel>
             </Container>
           </TabContext>

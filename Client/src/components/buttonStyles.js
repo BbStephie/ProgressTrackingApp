@@ -1,5 +1,5 @@
-import styled from 'styled-components';
-import { Button } from '@mui/material';
+import styled from "styled-components";
+import { Button } from "@mui/material";
 
 export const RedButton = styled(Button)`
   && {
@@ -60,15 +60,14 @@ export const PurpleButton = styled(Button)`
 `;
 
 export const LightPurpleButton = styled(Button)`
-  
   && {
-  /* color of the button */
-    background-color: rgb(1,70,177);
+    /* color of the button */
+    background-color: rgb(1, 70, 177);
     /* writing color*/
     color: #fff;
     /* color of the button when your mouse is placed on it*/
     &:hover {
-      background-color: rgb(1,70,177);
+      background-color: rgb(1, 70, 177);
     }
   }
 `;

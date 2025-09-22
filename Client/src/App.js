@@ -11,6 +11,8 @@ import ChooseUser from './pages/ChooseUser';
 import StudentAssessmentsPage from './pages/student/StudentAssessmentsPage';
 import StudentProgressPage from './pages/student/StudentProgressPage';
 import AssessmentsPage from './pages/teacher/AssessmentsPage';
+import TraineeProgressPage from './pages/teacher/TraineeProgressPage';
+import TeacherProgressPage from './pages/teacher/TeacherProgressPage';
 
 const App = () => {
   const { currentRole } = useSelector(state => state.user);
@@ -45,7 +47,7 @@ const App = () => {
           <StudentDashboard />
           <Routes>
             <Route path="/Student/assessments" element={<StudentAssessmentsPage />} />
-            <Route path="/Student/progress" element={<StudentProgressPage />} /> {/* Remove traineeId prop */}
+            <Route path="/Student/progress" element={<StudentProgressPage />} /> 
           </Routes>
         </>
       }
@@ -55,6 +57,8 @@ const App = () => {
           <TeacherDashboard />
           <Routes>
             <Route path="/Teacher/assessments" element={<AssessmentsPage />} />
+            <Route path="/Teacher/progress" element={<TraineeProgressPage />} />
+           <Route path="Teacher/teacherProgress" element={<TeacherProgressPage />} />
           </Routes>
         </>
       }

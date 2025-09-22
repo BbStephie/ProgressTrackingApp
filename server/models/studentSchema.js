@@ -5,9 +5,10 @@ const studentSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    rollNum: {
-        type: Number,
-        required: true
+    email: {
+        type: String,
+        unique: true,
+        required: true,
     },
     password: {
         type: String,
