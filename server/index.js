@@ -12,6 +12,7 @@ const Routes = require("./routes/route.js");
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
+
 // MongoDB connection
 mongoose
   .connect(process.env.MONGO_URL, {

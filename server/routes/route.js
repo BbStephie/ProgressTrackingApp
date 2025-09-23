@@ -3,6 +3,12 @@ const router = require("express").Router();
 const multer = require("multer");
 const fs = require("fs");
 const cloudinary = require("../cloudinary.js");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+// Initialize Gemini AI
+const genAI = new GoogleGenerativeAI(process.env.REACT_APP_GEMINI_API_KEY);
+const textModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+const visionModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
 // ==================== CONTROLLERS ====================
 const {
@@ -119,6 +125,53 @@ const upload = multer({
   },
 });
 
+// ==================== GEMINI CHATBOT ROUTES ====================
+// ---------------- Text ----------------
+router.post("/api/chatbot/text", async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message) return res.status(400).json({ error: "Message is required" });
+
+    const result = await textModel.generateContent(message);
+    const reply = await result.response.text(); // async
+    res.json({ reply });
+  } catch (error) {
+    console.error("Gemini text error:", error);
+    res.status(500).json({ reply: "Sorry, I'm having trouble responding right now." });
+  }
+});
+
+// ---------------- Image ----------------
+router.post("/api/chatbot/image", upload.single("image"), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ reply: "No image uploaded" });
+
+    const imageData = fs.readFileSync(req.file.path);
+    const base64Image = imageData.toString("base64");
+
+    const imagePart = {
+      inlineData: {
+        data: base64Image,
+        mimeType: req.file.mimetype,
+      },
+    };
+
+    const result = await visionModel.generateContent([
+      "Describe this image in detail:",
+      imagePart,
+    ]);
+
+    const reply = await result.response.text();
+
+    fs.unlinkSync(req.file.path); // clean up
+    res.json({ reply });
+  } catch (error) {
+    console.error("Gemini vision error:", error);
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    res.status(500).json({ reply: "Sorry, I couldn't process that image." });
+  }
+});
+
 // routes/TraineeprogressRoute.js
 const { getTraineeProgress } = require("../controllers/progressController");
 
@@ -155,9 +208,7 @@ router.post("/TeacherLogin", teacherLogIn);
 // Add this route to get all teachers for dropdown
 router.get("/Teachers/all", async (req, res) => {
   try {
-    // This should match your existing getTeachers controller
-    // But return all teachers without pagination
-    const teachers = await Teacher.find({}, "name _id email"); // Adjust fields as needed
+    const teachers = await Teacher.find({}, "name _id email");
     res.json(teachers);
   } catch (error) {
     console.error("Error fetching teachers:", error);
@@ -172,7 +223,6 @@ router.delete("/TeachersClass/:id", deleteTeachersByClass);
 router.delete("/Teacher/:id", deleteTeacher);
 router.put("/TeacherSubject", updateTeacherSubject);
 router.post("/TeacherAttendance/:id", teacherAttendance);
-//fetch teacher progress
 router.get("/teacher/:teacherId/progress", getTeacherProgress);
 
 // ==================== NOTICE ====================
@@ -207,23 +257,10 @@ router.delete("/SubjectsClass/:id", deleteSubjectsByClass);
 router.get("/teacher/subjects/:id", getTeacherSubject);
 
 // ==================== SCHEME OF WORK ====================
-
-//  Add scheme of work item to a subject
 router.post("/Subject/:subjectId/scheme", addSchemeOfWork);
-
-//  Update scheme of work item
 router.put("/Subject/:subjectId/scheme/:itemId", updateSchemeOfWork);
-
-//  Mark scheme of work item as complete (use PATCH for partial update)
-router.patch(
-  "/Subject/:subjectId/scheme/:itemId/complete",
-  markSchemeItemComplete
-);
-
-//  Delete scheme of work item
+router.patch("/Subject/:subjectId/scheme/:itemId/complete", markSchemeItemComplete);
 router.delete("/Subject/:subjectId/scheme/:itemId", deleteSchemeOfWorkItem);
-
-//  Get subject progress with scheme of work stats
 router.get("/Subject/:subjectId/progress", getSubjectProgress);
 
 // ==================== ASSESSMENTS ====================
@@ -233,30 +270,13 @@ router.get("/Assessment", getAllAssessment);
 router.delete("/Assessment/:id", deleteAssessment);
 
 // ==================== SUBMISSIONS ====================
-// Submit an assessment (trainee)
-router.post(
-  "/Assessment/:id/submit",
-  upload.single("submissionFile"),
-  submitAssessment
-);
-
-// Trainer views submissions for a specific assessment
+router.post("/Assessment/:id/submit", upload.single("submissionFile"), submitAssessment);
 router.get("/Assessment/:id/submissions", getAssessmentSubmissions);
-
-// Get pending submissions for teacher dashboard
-router.get(
-  "/teacher/:teacherId/pending-submissions",
-  getPendingSubmissionsByTeacher
-);
-
-// Get all submissions by trainee
+router.get("/teacher/:teacherId/pending-submissions", getPendingSubmissionsByTeacher);
 router.get("/Submissions/trainee/:traineeId", getSubmissionsByTrainee);
-
-// Grade a submission - Updated to use PUT method and correct path
 router.put("/submissions/:submissionId/grade", gradeSubmission);
 
-// ================ GET progress by trainee ID ================
-// Test endpoint to verify the route is working
+// ================ PROGRESS ROUTES ================
 router.get("/progress/test", (req, res) => {
   res.json({
     success: true,
@@ -264,8 +284,6 @@ router.get("/progress/test", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-
-// The existing progress route (make sure this comes AFTER the test route)
 router.get("/progress/:traineeId", getTraineeProgress);
 
 // ==================== CLOUDINARY UPLOAD ====================

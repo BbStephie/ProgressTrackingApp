@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { Container, Grid, Paper, Typography } from '@mui/material';
-import { useDispatch, useSelector } from 'react-redux';
-import axios from 'axios';  // Added axios
-import { calculateOverallAttendancePercentage } from '../../components/attendanceCalculator';
-import CustomPieChart from '../../components/CustomPieChart';
-import { getUserDetails } from '../../redux/userRelated/userHandle';
-import { getSubjectList } from '../../redux/sclassRelated/sclassHandle';
-import styled from 'styled-components';
-import SeeNotice from '../../components/SeeNotice';
-import CountUp from 'react-countup';
-import Subject from '../../assets/subjects.svg';
-import Assignment from '../../assets/assignment.svg';
+import React, { useEffect, useState } from "react";
+import { Container, Grid, Paper, Typography } from "@mui/material";
+import { useDispatch, useSelector } from "react-redux";
+import axios from "axios"; // Added axios
+import { calculateOverallAttendancePercentage } from "../../components/attendanceCalculator";
+import CustomPieChart from "../../components/CustomPieChart";
+import { getUserDetails } from "../../redux/userRelated/userHandle";
+import { getSubjectList } from "../../redux/sclassRelated/sclassHandle";
+import styled from "styled-components";
+import SeeNotice from "../../components/SeeNotice";
+import CountUp from "react-countup";
+import Subject from "../../assets/subjects.svg";
+import Assignment from "../../assets/assignment.svg";
 
 const StudentHomePage = () => {
   const dispatch = useDispatch();
@@ -26,18 +26,20 @@ const StudentHomePage = () => {
   const classID = currentUser.sclassName._id;
 
   useEffect(() => {
-    dispatch(getUserDetails(currentUser._id, 'Student'));
-    dispatch(getSubjectList(classID, 'ClassSubjects'));
+    dispatch(getUserDetails(currentUser._id, "Student"));
+    dispatch(getSubjectList(classID, "ClassSubjects"));
 
     // Fetch assessments dynamically
     const fetchAssessments = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/Assessment?traineeId=${currentUser._id}`);
+        const res = await axios.get(
+          `http://localhost:5000/Assessment?traineeId=${currentUser._id}`
+        );
         if (res.data) {
           setAssessmentsList(res.data);
         }
       } catch (error) {
-        console.error('Failed to fetch assessments:', error);
+        console.error("Failed to fetch assessments:", error);
       }
     };
 
@@ -53,14 +55,13 @@ const StudentHomePage = () => {
     }
   }, [userDetails]);
 
-  const overallAttendancePercentage = calculateOverallAttendancePercentage(
-    subjectAttendance
-  );
+  const overallAttendancePercentage =
+    calculateOverallAttendancePercentage(subjectAttendance);
   const overallAbsentPercentage = 100 - overallAttendancePercentage;
 
   const chartData = [
-    { name: 'Present', value: overallAttendancePercentage },
-    { name: 'Absent', value: overallAbsentPercentage },
+    { name: "Present", value: overallAttendancePercentage },
+    { name: "Absent", value: overallAbsentPercentage },
   ];
 
   return (
@@ -70,59 +71,57 @@ const StudentHomePage = () => {
           <Grid item xs={12} md={3} lg={3}>
             <StyledPaper>
               <img src={Subject} alt="Subjects" />
-              <Title>
-                Total Subjects
-              </Title>
-              <Data start={0} end={numberOfSubjects} duration={2.5} />
+              <Title>Total Subjects</Title>
+              <DataWrapper>
+                <CountUp start={0} end={numberOfSubjects} duration={2.5} />
+              </DataWrapper>
             </StyledPaper>
           </Grid>
           <Grid item xs={12} md={3} lg={3}>
             <StyledPaper>
               <img src={Assignment} alt="Assignments" />
-              <Title>
-                Total Assessments
-              </Title>
-              <Data start={0} end={numberOfAssessments} duration={4} />
+              <Title>Total Assessments</Title>
+
+              <DataWrapper>
+                <CountUp start={0} end={numberOfAssessments} duration={4} />
+              </DataWrapper>
             </StyledPaper>
           </Grid>
           <Grid item xs={12} md={4} lg={3}>
             <ChartContainer>
-              {
-                response ?
-                  <Typography variant="h6">No Progress Found</Typography>
-                  :
-                  <>
-                    {loading
-                      ? (
-                        <Typography variant="h6">Loading...</Typography>
-                      )
-                      :
-                      <>
-                        {
-                          subjectAttendance && Array.isArray(subjectAttendance) && subjectAttendance.length > 0 ? (
-                            <>
-                              <CustomPieChart data={chartData} />
-                            </>
-                          )
-                            :
-                            <Typography variant="h6">No Progress Found</Typography>
-                        }
-                      </>
-                    }
-                  </>
-              }
+              {response ? (
+                <Typography variant="h6">No Progress Found</Typography>
+              ) : (
+                <>
+                  {loading ? (
+                    <Typography variant="h6">Loading...</Typography>
+                  ) : (
+                    <>
+                      {subjectAttendance &&
+                      Array.isArray(subjectAttendance) &&
+                      subjectAttendance.length > 0 ? (
+                        <>
+                          <CustomPieChart data={chartData} />
+                        </>
+                      ) : (
+                        <Typography variant="h6">No Progress Found</Typography>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
             </ChartContainer>
           </Grid>
           <Grid item xs={12}>
-            <Paper sx={{ p: 2, display: 'flex', flexDirection: 'column' }}>
+            <Paper sx={{ p: 2, display: "flex", flexDirection: "column" }}>
               <SeeNotice />
             </Paper>
           </Grid>
         </Grid>
       </Container>
     </>
-  )
-}
+  );
+};
 
 const ChartContainer = styled.div`
   padding: 2px;
@@ -148,8 +147,8 @@ const Title = styled.p`
   font-size: 1.25rem;
 `;
 
-const Data = styled(CountUp)`
-  font-size: calc(1.3rem + .6vw);
+const DataWrapper = styled.span`
+  font-size: calc(1.3rem + 0.6vw);
   color: green;
 `;
 
